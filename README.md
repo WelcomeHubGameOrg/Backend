@@ -37,3 +37,6 @@ DB_HOST=db
 
 ```
 3. Start environment using `docker-compose up -d --build`
+
+### API Documentation
+The API has support for swagger-ui, go to `http://url:port/api-docs` to use it. 
