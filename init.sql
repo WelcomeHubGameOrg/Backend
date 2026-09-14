@@ -1,0 +1,24 @@
+-- Table: User
+CREATE TABLE IF NOT EXISTS User (
+  guid VARCHAR(36) PRIMARY KEY,
+  username VARCHAR(50) NOT NULL
+);
+
+-- Table: Minigame
+CREATE TABLE IF NOT EXISTS Minigame (
+  id INT PRIMARY KEY,
+  name VARCHAR(50) NOT NULL
+);
+
+-- Table: Score
+CREATE TABLE IF NOT EXISTS Score (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id VARCHAR(36) NOT NULL,
+  minigame_id INT NOT NULL,
+  score INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  started_at TIMESTAMP NULL DEFAULT NULL,
+  ended_at TIMESTAMP NULL DEFAULT NULL,
+  FOREIGN KEY (user_id) REFERENCES User(guid),
+  FOREIGN KEY (minigame_id) REFERENCES Minigame(id)
+);
