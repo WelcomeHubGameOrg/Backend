@@ -26,6 +26,9 @@ jobs:
 
     - name: Install dependencies
       run: npm ci 
+      
+    - name: Syntax & Startup Check
+      run: node --check server.js
 
     - name: Check for vulnerabilities
       run: npm audit --audit-level=high 
