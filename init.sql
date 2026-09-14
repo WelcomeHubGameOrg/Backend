@@ -1,12 +1,12 @@
 -- Table: User
 CREATE TABLE IF NOT EXISTS User (
   guid VARCHAR(36) PRIMARY KEY,
-  username VARCHAR(50) NOT NULL
+  username VARCHAR(50) NOT NULL UNIQUE
 );
 
 -- Table: Minigame
 CREATE TABLE IF NOT EXISTS Minigame (
-  id INT PRIMARY KEY,
+  id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(50) NOT NULL
 );
 

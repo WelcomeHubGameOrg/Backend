@@ -1,0 +1,141 @@
+const express = require('express');
+const mariadb = require('mariadb');
+const cors = require('cors');
+const crypto = require('crypto');
+const { v4: uuidv4 } = require('uuid');
+const PORT = process.env.PORT || 3000;
+const app = express();
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocument = require('./swagger-ui');
+
+app.use(cors());
+app.use(express.json());
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument.definition));
+
+const pool = mariadb.createPool({
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    connectionLimit: 5,
+    insertIdAsNumber: true
+});
+
+//API key authentication
+const requireApiKey = (req, res, next) => {
+    const clientApiKey = req.headers['x-api-key'];
+
+    if (!clientApiKey || clientApiKey !== process.env.CLIENT_API_KEY) {
+        return res.status(401).json({ error: "Unauthorized: Invalid API Key" });
+    }
+    
+    next();
+};
+
+//HTTP-GET
+app.get('/api/status', async (req, res) => {
+    let conn;
+    try {
+        conn = await pool.getConnection();
+        res.json({ status: "success", message: "Express API and MariaDB are connected!" });
+    } catch (err) {
+        console.error("Database Error:", err);
+        res.status(500).json({ error: "Database connection failed", details: err.message });
+    } finally {
+        if (conn) conn.release(); 
+    }
+});
+
+app.get('/api/scores', async (req, res) => {
+    let conn;
+    try {
+        conn = await pool.getConnection();
+        const { minigame_id } = req.query;
+
+        let query = "SELECT * FROM Score";
+        let params = [];
+
+        if (minigame_id) {
+            query += " WHERE minigame_id = ?";
+            params.push(minigame_id);
+        }
+
+        query += " ORDER BY score DESC LIMIT 100";
+        const rows = await conn.query(query, params);
+
+        res.json({ status: "success", count: rows.length, data: rows });
+    } catch (err) {
+        console.error("Database Fetch Error:", err);
+        res.status(500).json({ error: "Failed to fetch scores", details: err.message });
+    } finally {
+        if (conn) conn.release(); 
+    }
+});
+
+//HTTP-POST
+app.post('/api/users/guest', requireApiKey, async (req, res) => {
+    const { username } = req.body;
+
+    if (!username || typeof username !== 'string') {
+        return res.status(400).json({ error: "Username is required and must be text." });
+    }
+
+    const cleanName = username.trim();
+    const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+    
+    if (!usernameRegex.test(cleanName)) {
+        return res.status(400).json({ error: "Username must be 3-20 characters long and contain only letters, numbers, and underscores." });
+    }
+
+    let conn;
+    try {
+        conn = await pool.getConnection();
+        const guid = uuidv4();
+
+        await conn.query("INSERT INTO User (guid, username) VALUES (?, ?)", [guid, cleanName]);
+
+        res.status(201).json({ status: "success", guid, username: cleanName });
+
+    } catch (err) {
+        console.error("Create User Error:", err);
+        if (err.errno === 1062) {
+             return res.status(409).json({ error: "Username is already taken!" });
+        }
+        res.status(500).json({ error: "Failed to create user" });
+    } finally {
+        if (conn) conn.release();
+    }
+});
+
+app.post('/api/scores', requireApiKey, async (req, res) => {
+    const { user_id, minigame_id, score, hash, started_at, ended_at } = req.body;
+
+    if (!user_id || !minigame_id || score === undefined || !hash) {
+        return res.status(400).json({ error: "Missing required fields (user_id, minigame_id, score, hash)." });
+    }
+
+    const dataString = `${user_id}${score}${process.env.GAME_SECRET}`;
+    const expectedHash = crypto.createHash('sha256').update(dataString).digest('hex');
+
+    if (hash !== expectedHash) {
+        return res.status(403).json({ error: "Forbidden: Anti-Cheat Signature failed" });
+    }
+
+    let conn;
+    try {
+        conn = await pool.getConnection();
+        const query = `INSERT INTO Score (user_id, minigame_id, score, started_at, ended_at) VALUES (?, ?, ?, ?, ?)`;
+        await conn.query(query, [user_id, minigame_id, score, started_at || null, ended_at || null]);
+
+        res.status(201).json({ status: "success", message: "Score saved securely!" });
+    } catch (err) {
+        console.error("Save Score Error:", err);
+        res.status(500).json({ error: "Database error" });
+    } finally {
+        if (conn) conn.release();
+    }
+});
+
+app.listen(PORT, () => {
+    console.log(`Server runs on port ${PORT}`);
+});

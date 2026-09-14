@@ -5,7 +5,7 @@ WORKDIR /usr/src/app
 COPY package*.json ./
 RUN npm ci
 
-COPY server.js .
+COPY ./js/* .
 
 EXPOSE 3000
 
