@@ -6,7 +6,7 @@ const { v4: uuidv4 } = require('uuid');
 const PORT = process.env.PORT || 3000;
 const app = express();
 const swaggerUi = require('swagger-ui-express');
-const swaggerDocument = require('./swagger-ui');
+const swaggerDocument = require('./js/swagger-ui');
 
 app.use(cors());
 app.use(express.json());

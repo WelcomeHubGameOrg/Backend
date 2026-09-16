@@ -31,4 +31,4 @@ jobs:
       run: node --check server.js
 
     - name: Check for vulnerabilities
-      run: npm audit --audit-level=high 
+      run: npm audit --audit-level=high
