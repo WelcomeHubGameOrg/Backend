@@ -10,6 +10,10 @@ const swaggerOptions = {
             {
                 url: 'http://localhost:3000',
                 description: 'Local development server'
+            },
+            {
+                url: 'https://backend-krdv.onrender.com/',
+                description: 'Render Cloud Server (Production)'
             }
         ],
         components: {
