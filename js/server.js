@@ -7,10 +7,23 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 const swaggerUi = require('swagger-ui-express');
 const swaggerDocument = require('./swagger-ui');
+const rateLimit = require('express-rate-limit');
 
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument.definition));
+
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 min
+    max: 100, // maximum of 100 requests per IP within 15 min
+    message: { error: "To many requests from this IP, please wait for a moment!" },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+app.use('/api/', apiLimiter);
+
 
 const pool = mariadb.createPool({
     host: process.env.DB_HOST || 'localhost',
