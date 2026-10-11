@@ -59,21 +59,66 @@ app.get('/api/status', async (req, res) => {
     }
 });
 
+app.get('/api/users', async (req, res) => {
+    let conn;
+    try {
+        conn = await pool.getConnection();
+        const {filter, limit } = req.query;
+
+        const parsedLimit = parseInt(limit, 10) || 100;
+        const currentFilter = filter || 'none';
+
+        let query = "SELECT * FROM User WHERE 1=1";
+        let params = [];
+
+        if (currentFilter !== 'none') {
+            query += " AND username LIKE ?"; 
+            params.push(`%${currentFilter}%`); 
+        }
+
+        query += " ORDER BY username DESC LIMIT ?";
+        params.push(parsedLimit);
+        const rows = await conn.query(query, params);
+
+        res.json({ status: "success", count: rows.length, data: rows });
+    } catch (err) {
+        console.error("Database Fetch Error:", err);
+        res.status(500).json({ error: "Failed to fetch scores", details: err.message });
+    } finally {
+        if (conn) conn.release(); 
+    }
+});
+
 app.get('/api/scores', async (req, res) => {
     let conn;
     try {
         conn = await pool.getConnection();
-        const { minigame_id } = req.query;
+        const { minigame_id, filter, limit } = req.query;
 
-        let query = "SELECT * FROM Score";
+        const parsedLimit = parseInt(limit, 10) || 100;
+        const currentFilter = filter || 'all';
+
+        let query = "SELECT * FROM Score WHERE 1=1";
         let params = [];
 
         if (minigame_id) {
-            query += " WHERE minigame_id = ?";
+            query += " AND minigame_id = ?";
             params.push(minigame_id);
         }
 
-        query += " ORDER BY score DESC LIMIT 100";
+        if (currentFilter === 'daily') {
+            query += " AND DATE(created_at) = CURDATE()"; 
+        }
+        if (currentFilter === 'monthly') {
+            query += " AND YEAR(created_at) = YEAR(CURDATE()) AND MONTH(created_at) = MONTH(CURDATE())"; 
+        }
+        
+        if (currentFilter === 'year') {
+            query += " AND YEAR(created_at) = YEAR(CURDATE())"; 
+        }
+
+        query += " ORDER BY score DESC LIMIT ?";
+        params.push(parsedLimit);
         const rows = await conn.query(query, params);
 
         res.json({ status: "success", count: rows.length, data: rows });

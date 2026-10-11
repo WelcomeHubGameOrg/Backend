@@ -37,6 +37,38 @@ const swaggerOptions = {
                     }
                 }
             },
+            '/api/users': {
+                get: {
+                    summary: 'Get users',
+                    description: 'Fetches a list of players/users from the database. Supports result limiting and a name search.',
+                    parameters: [
+                        {
+                            in: 'query',
+                            name: 'limit',
+                            schema: { 
+                                type: 'integer',
+                                default: 100
+                            },
+                            required: false,
+                            description: 'Maximum number of users to return.'
+                        },
+                        {
+                            in: 'query',
+                            name: 'filter',
+                            schema: { 
+                                type: 'string',
+                                default: 'none'
+                            },
+                            required: false,
+                            description: 'Searches for usernames containing this text (e.g., "Alex"). "none" disables the search.'
+                        }
+                    ],
+                    responses: {
+                        200: { description: 'Successfully fetched the user list.' },
+                        500: { description: 'Database connection or query failed.' }
+                    }
+                }
+            },
             '/api/users/guest': {
                 post: {
                     summary: 'Create guest user',
@@ -80,6 +112,24 @@ const swaggerOptions = {
                             schema: { type: 'integer' },
                             required: false,
                             description: 'Optional ID of the minigame to filter results.'
+                        },
+                        {
+                            in: 'query',
+                            name: 'limit',
+                            schema: { type: 'integer' },
+                            required: false,
+                            description: 'Optional limit how many queries should be in the result.'
+                        },
+                        {
+                            in: 'query',
+                            name: 'filter',
+                            schema: { 
+                                type: 'string',
+                                enum: ['all', 'daily', 'monthly', 'year'], 
+                                default: 'all'
+                            },
+                            required: false,
+                            description: 'Optional filter to limit result to specific time interval.'
                         }
                     ],
                     responses: {
