@@ -193,6 +193,28 @@ const swaggerOptions = {
                         500: { description: 'Database error while saving the score.' }
                     }
                 }
+            },
+            '/api/minigames': {
+                get: {
+                    summary: 'Retrieve minigames',
+                    description: 'Fetches all minigames. Can be optionally filtered by minigame name.',
+                    parameters: [
+                        {
+                            in: 'query',
+                            name: 'filter',
+                            schema: { 
+                                type: 'string',
+                                default: 'none'
+                            },
+                            required: false,
+                            description: 'Optional filter by name to limit result.'
+                        }
+                    ],
+                    responses: {
+                        200: { description: 'List of minigames retrieved successfully.' },
+                        500: { description: 'Failed to fetch minigames from the database.' }
+                    }
+                },
             }
         }
     },
