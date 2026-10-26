@@ -107,7 +107,6 @@ app.get('/api/minigames', async (req, res) => {
             params.push(`%${currentFilter}%`); 
         }
 
-        query += "ORDER BY name DESC ";
         const rows = await conn.query(query, params);
 
         res.json({ status: "success", count: rows.length, data: rows });
