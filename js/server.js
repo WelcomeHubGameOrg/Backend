@@ -91,6 +91,34 @@ app.get('/api/users', async (req, res) => {
     }
 });
 
+app.get('/api/minigames', async (req, res) => {
+    let conn;
+    try {
+        conn = await pool.getConnection();
+        const {filter } = req.query;
+
+        const currentFilter = filter || 'none';
+
+        let query = "SELECT * FROM Minigame WHERE 1=1";
+        let params = [];
+
+        if (currentFilter !== 'none') {
+            query += " AND name LIKE ?"; 
+            params.push(`%${currentFilter}%`); 
+        }
+
+        query += "ORDER BY name DESC ";
+        const rows = await conn.query(query, params);
+
+        res.json({ status: "success", count: rows.length, data: rows });
+    } catch (err) {
+        console.error("Database Fetch Error:", err);
+        res.status(500).json({ error: "Failed to fetch minigames", details: err.message });
+    } finally {
+        if (conn) conn.release(); 
+    }
+});
+
 app.get('/api/scores', async (req, res) => {
     let conn;
     try {
