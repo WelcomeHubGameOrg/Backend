@@ -181,11 +181,21 @@ app.post('/api/scores', requireApiKey, async (req, res) => {
         return res.status(403).json({ error: "Forbidden: Anti-Cheat Signature failed" });
     }
 
+    const formatForSql = (isoString) => {
+        if (!isoString) return null;
+        const date = new Date(isoString);
+        return date.toISOString().slice(0, 19).replace('T', ' ');
+    };
+
+    const safeStartedAt = formatForSql(started_at);
+    const safeEndedAt = formatForSql(ended_at);
+
+
     let conn;
     try {
         conn = await pool.getConnection();
         const query = `INSERT INTO Score (user_id, minigame_id, score, started_at, ended_at) VALUES (?, ?, ?, ?, ?)`;
-        await conn.query(query, [user_id, minigame_id, score, started_at || null, ended_at || null]);
+        await conn.query(query, [user_id, minigame_id, score, safeStartedAt || null, safeEndedAt || null]);
 
         res.status(201).json({ status: "success", message: "Score saved securely!" });
     } catch (err) {
