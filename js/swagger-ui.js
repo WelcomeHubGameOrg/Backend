@@ -8,12 +8,12 @@ const swaggerOptions = {
         },
         servers: [
             {
-                url: 'http://localhost:3000',
-                description: 'Local development server'
+                url: 'https://welcomegame.home.thak.de/',
+                description: 'API Server (Production)'
             },
             {
-                url: 'https://backend-krdv.onrender.com/',
-                description: 'Render Cloud Server (Production)'
+                url: 'http://localhost:3000',
+                description: 'Local development server'
             }
         ],
         components: {
